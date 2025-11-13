@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Web MUD Simulation</title>
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #1a1a1a;
+            color: #f0f0f0;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .container {
+            width: 90%;
+            max-width: 800px;
+            height: 90vh;
+            max-height: 600px;
+            background-color: #0d0d0d;
+            border: 2px solid #555;
+            box-shadow: 0 0 15px #000;
+            display: flex;
+            flex-direction: column;
+        }
+        #game-output {
+            flex-grow: 1;
+            padding: 15px;
+            overflow-y: scroll;
+            white-space: pre-wrap; /* Preserves formatting */
+            line-height: 1.5;
+        }
+        #command-input {
+            width: 100%;
+            border: none;
+            border-top: 1px solid #555;
+            background-color: #222;
+            color: #f0f0f0;
+            padding: 10px;
+            font-family: inherit;
+            font-size: 1.1em;
+            box-sizing: border-box; /* Important for padding */
+            outline: none;
+        }
+        .room-name { color: #50fa7b; }
+        .prompt { color: #8be9fd; }
+        .error { color: #ff5555; }
+        .info { color: #f1fa8c; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="game-output"></div>
+    <input type="text" id="command-input" autofocus placeholder="Type 'help' and press Enter">
+</div>
+
+<script>
+    const outputDiv = document.getElementById('game-output');
+    const inputEl = document.getElementById('command-input');
+
+    // --- Game World Data ---
+    const world = {
+        1: {
+            name: "The Town Square",
+            description: "You are in the bustling town square. A fountain bubbles in the center.\nPaths lead north to the gate and east to the market.",
+            exits: { north: 2, east: 3 }
+        },
+        2: {
+            name: "The Northern Gate",
+            description: "You stand before the imposing northern gate of the town.\nThe town square is to the south.",
+            exits: { south: 1 }
+        },
+        3: {
+            name: "The Grand Market",
+            description: "Merchants hawk their wares from colorful stalls. The air is thick with the scent of spices and leather.\nThe town square is back to the west.",
+            exits: { west: 1 }
+        }
+    };
+
+    // --- Player State ---
+    let player = {
+        name: "Adventurer",
+        roomId: 1 // Start in room 1
+    };
+
+    // --- Command Parser and Game Logic ---
+    function handleCommand(commandLine) {
+        const [command, ...args] = commandLine.toLowerCase().split(' ');
+        const room = world[player.roomId];
+        let output = "";
+
+        switch (command) {
+            case 'look':
+                output += `<span class="room-name">--- ${room.name} ---\n</span>`;
+                output += `${room.description}\n`;
+                output += `Exits: ${Object.keys(room.exits).join(', ')}`;
+                break;
+            
+            case 'go':
+                const direction = args[0];
+                if (room.exits[direction]) {
+                    player.roomId = room.exits[direction];
+                    output = handleCommand('look'); // Recursively call 'look'
+                } else {
+                    output = `<span class="error">You can't go that way.</span>`;
+                }
+                break;
+            
+            case 'say':
+                const message = args.join(' ');
+                if (message) {
+                    output = `You say: "${message}"`;
+                } else {
+                    output = `<span class="error">Say what?</span>`;
+                }
+                break;
+
+            case 'help':
+                output = `<span class="info">Available Commands:
+  look        - Describes your current location.
+  go [dir]    - Move in a direction (e.g., 'go north').
+  say [msg]   - Say something.
+  help        - Shows this help message.</span>`;
+                break;
+            
+            default:
+                output = `<span class="error">Unknown command: "${command}"</span>`;
+        }
+        return output;
+    }
+
+    function appendToOutput(html) {
+        outputDiv.innerHTML += html + '\n';
+        // Auto-scroll to the bottom
+        outputDiv.scrollTop = outputDiv.scrollHeight;
+    }
+
+    // --- Event Listener for Player Input ---
+    inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            const command = inputEl.value.trim();
+            if (command === '') return;
+
+            // Echo the player's command
+            appendToOutput(`<span class="prompt">> ${command}</span>`);
+
+            const result = handleCommand(command);
+            appendToOutput(result);
+
+            inputEl.value = ''; // Clear the input field
+        }
+    });
+
+    // --- Initialize the Game ---
+    function startGame() {
+        appendToOutput("Welcome to the Web MUD Simulation!");
+        appendToOutput(handleCommand('look'));
+    }
+
+    startGame();
+
+</script>
+
+</body>
+</html>
